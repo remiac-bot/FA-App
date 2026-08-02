@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Feuilles Remiac">
+<meta name="theme-color" content="#1E2A32">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Remiac · Feuilles d'intervention</title>
+<style>
+  :root{
+    --ink:#1E2A32;
+    --ink-soft:#3E4C52;
+    --muted:#5C6B66;
+    --paper:#EEF1EE;
+    --panel:#FFFFFF;
+    --line:#CBD2CC;
+    --line-strong:#9AA6A0;
+    --accent:#D9622B;
+    --accent-ink:#7A3212;
+    --accent-soft:#F6DCC9;
+    --good:#3F7A52;
+    --good-soft:#DCEAE0;
+    --bad:#B23A2E;
+    --bad-soft:#F4DEDB;
+    --radius:10px;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);font-family:var(--sans);}
+  body{padding-bottom:calc(72px + env(safe-area-inset-bottom));}
+  input,select,textarea,button{font-family:inherit;font-size:16px;color:var(--ink);}
+  input,select,textarea{
+    width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;
+    background:var(--panel);
+  }
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);}
+  textarea{resize:vertical;min-height:70px;}
+  button{cursor:pointer;}
+  label{display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:4px;}
+  .field{margin-bottom:10px;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+
+  /* ---- Top plate (signature visuelle : plaque d'identification riv\u00e9t\u00e9e) ---- */
+  .topbar{padding:calc(14px + env(safe-area-inset-top)) 14px 10px;background:var(--ink);}
+  .plate{
+    position:relative;background:linear-gradient(180deg,#26333B,#1E2A32);
+    border:1px solid #3A4750;border-radius:8px;padding:12px 16px;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.03);
+  }
+  .rivet{position:absolute;width:6px;height:6px;border-radius:50%;background:#54636C;box-shadow:inset 0 0 0 1px #1A2226;}
+  .rivet.tl{top:7px;left:7px;} .rivet.tr{top:7px;right:7px;}
+  .rivet.bl{bottom:7px;left:7px;} .rivet.br{bottom:7px;right:7px;}
+  .plate-title{color:#F2E9DE;font-weight:800;letter-spacing:.14em;font-size:1rem;text-transform:uppercase;}
+  .plate-sub{color:#9FB0AA;font-size:.72rem;letter-spacing:.05em;margin-top:2px;}
+
+  main.view{display:none;padding:14px;max-width:640px;margin:0 auto;}
+  main.view.active{display:block;}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px;}
+  .card h2{font-size:.85rem;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);margin:0 0 10px;border-bottom:1px solid var(--line);padding-bottom:8px;}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    border:1px solid var(--line-strong);background:var(--panel);border-radius:8px;
+    padding:10px 14px;font-weight:600;font-size:.9rem;}
+  .btn:active{transform:translateY(1px);}
+  .btn-accent{background:var(--accent);border-color:var(--accent-ink);color:#fff;}
+  .btn-ghost{background:transparent;border-color:var(--line);}
+  .btn-danger{color:var(--bad);border-color:var(--bad);}
+  .btn-sm{padding:6px 10px;font-size:.78rem;border-radius:7px;}
+  .btn-block{width:100%;}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap;}
+
+  /* Lignes d'intervention (cartes) */
+  .row-card{border:1px solid var(--line);border-radius:9px;padding:10px;margin-bottom:10px;position:relative;background:#FBFCFB;}
+  .row-card .row-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+  .row-card .row-tag{font-family:var(--mono);font-size:.72rem;color:var(--muted);font-weight:700;}
+  .row-del{background:none;border:none;color:var(--bad);font-size:1.1rem;line-height:1;padding:4px 6px;}
+  .mono input{font-family:var(--mono);}
+
+  .totals-bar{display:flex;flex-wrap:wrap;gap:10px;font-family:var(--mono);font-size:.82rem;
+    background:#F2F5F1;border:1px dashed var(--line-strong);border-radius:8px;padding:10px;margin-top:4px;}
+  .totals-bar div{flex:1;min-width:70px;}
+  .totals-bar b{display:block;font-size:1rem;color:var(--ink);}
+  .totals-bar span{color:var(--muted);font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;}
+
+  /* Signature pads */
+  .sig-block{margin-bottom:14px;}
+  .sig-wrap{border:1px solid var(--line-strong);border-radius:8px;background:#fff;position:relative;overflow:hidden;}
+  canvas.sigpad{display:block;width:100%;height:150px;touch-action:none;background:
+    repeating-linear-gradient(0deg, transparent, transparent 24px, #EEF1EE 25px);}
+  .sig-empty-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    color:#B7BFBA;font-size:.8rem;pointer-events:none;}
+  .stamp{display:inline-block;border:3px solid var(--good);color:var(--good);padding:2px 12px;
+    font-weight:800;letter-spacing:.15em;transform:rotate(-7deg);border-radius:6px;font-size:.68rem;
+    text-transform:uppercase;opacity:.9;background:var(--good-soft);}
+
+  /* Tab bar */
+  .tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--panel);
+    border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:50;}
+  .tabbar button{flex:1;background:none;border:none;display:flex;flex-direction:column;align-items:center;
+    gap:2px;padding:6px 2px;color:var(--muted);font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;}
+  .tabbar button.active{color:var(--accent);}
+  .tabbar svg{width:22px;height:22px;}
+
+  /* Liste des fiches */
+  .fiche-item{border:1px solid var(--line);border-radius:9px;padding:12px;margin-bottom:10px;background:var(--panel);}
+  .fiche-item .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+  .fiche-item .fa{font-family:var(--mono);font-weight:800;font-size:.95rem;}
+  .fiche-item .meta{color:var(--muted);font-size:.78rem;margin-top:2px;}
+  .fiche-item .actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;}
+  .fiche-item .badges{display:flex;flex-direction:column;gap:4px;align-items:flex-end;}
+  .status-badge{display:inline-block;border-radius:20px;padding:3px 10px;font-size:.66rem;font-weight:700;
+    text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;}
+  .status-badge.brouillon{background:var(--accent-soft);color:var(--accent-ink);}
+  .status-badge.cloture{background:var(--good-soft);color:var(--good);}
+  .recap-panel{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line-strong);}
+
+  .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);
+    background:var(--ink);color:#fff;padding:10px 18px;border-radius:20px;font-size:.85rem;font-weight:600;
+    box-shadow:0 8px 20px rgba(0,0,0,.25);z-index:300;opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .empty-state{text-align:center;color:var(--muted);padding:40px 10px;font-size:.9rem;}
+  .search{margin-bottom:10px;}
+  .chips{display:flex;gap:6px;margin-bottom:12px;}
+  .chip{border:1px solid var(--line-strong);background:var(--panel);border-radius:20px;padding:6px 12px;font-size:.75rem;font-weight:600;color:var(--muted);}
+  .chip.active{background:var(--ink);border-color:var(--ink);color:#fff;}
+
+  .client-item{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px;}
+  .client-item img{width:34px;height:34px;object-fit:contain;border-radius:4px;background:#fafafa;border:1px solid var(--line);}
+  .client-item .logo-ph{width:34px;height:34px;border-radius:4px;background:var(--ink);color:#fff;font-weight:800;
+    display:flex;align-items:center;justify-content:center;font-size:.75rem;}
+  .client-item .name{flex:1;font-weight:600;font-size:.9rem;}
+  .hint{font-size:.76rem;color:var(--muted);line-height:1.4;margin-top:6px;}
+  .danger-zone{border:1px dashed var(--bad);border-radius:9px;padding:12px;margin-top:16px;}
+  .divider{height:1px;background:var(--line);margin:14px 0;}
+
+  /* Fen\u00eatre modale interne (remplace prompt/confirm, bloqu\u00e9s dans certains aper\u00e7us) */
+  .modal-overlay{position:fixed;inset:0;background:rgba(20,28,33,.55);display:flex;
+    align-items:center;justify-content:center;z-index:200;padding:20px;}
+  .modal-box{background:#fff;border-radius:12px;padding:18px;max-width:340px;width:100%;
+    box-shadow:0 12px 34px rgba(0,0,0,.3);}
+  .modal-box p{margin:0 0 12px;font-size:.95rem;color:var(--ink);line-height:1.4;}
+  .modal-actions .btn{flex:1;}
+
+  /* ---------- Impression / export PDF ---------- */
+  #print-root{display:none;}
+  @media print{
+    #app{display:none !important;}
+    #print-root{display:block !important;}
+    @page{size:A4 portrait;margin:10mm;}
+    body{background:#fff;padding:0;}
+  }
+  .pt-header{display:flex;align-items:center;gap:14px;margin-bottom:10px;}
+  .pt-logo-img{max-height:52px;max-width:160px;object-fit:contain;}
+  .pt-logo-ph{height:52px;padding:0 14px;background:#1E2A32;color:#fff;display:flex;align-items:center;
+    font-weight:800;letter-spacing:.05em;font-size:.95rem;}
+  .pt-title{font-size:.8rem;color:#555;}
+  table.pt-info{border-collapse:collapse;width:60%;margin-bottom:10px;font-size:12px;}
+  table.pt-info td{border:1px solid #000;padding:4px 6px;}
+  table.pt-info td.lbl{font-weight:700;width:45%;background:#F3F3F1;}
+  table.pt-main{border-collapse:collapse;width:100%;font-size:9.5px;margin-bottom:10px;}
+  table.pt-main th,table.pt-main td{border:1px solid #000;padding:3px 4px;text-align:left;vertical-align:top;}
+  table.pt-main th{background:#F3F3F1;font-weight:700;text-align:center;font-size:9px;}
+  table.pt-main td.num{text-align:right;font-family:var(--mono);}
+  table.pt-main tfoot td{font-weight:700;background:#F8F8F6;}
+  .pt-desc{border:1px solid #000;padding:6px 8px;min-height:70px;font-size:10.5px;margin-bottom:10px;white-space:pre-wrap;}
+  .pt-desc .pt-desc-title{font-weight:700;display:block;margin-bottom:4px;}
+  table.pt-sign{border-collapse:collapse;width:100%;font-size:10.5px;}
+  table.pt-sign td{border:1px solid #000;padding:6px 8px;width:50%;vertical-align:top;height:110px;}
+  table.pt-sign .sig-title{font-weight:700;display:block;margin-bottom:4px;}
+  table.pt-sign img{max-height:70px;max-width:100%;object-fit:contain;display:block;margin-top:4px;}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header class="topbar">
+    <div class="plate">
+      <span class="rivet tl"></span><span class="rivet tr"></span><span class="rivet bl"></span><span class="rivet br"></span>
+      <div class="plate-title" id="plateTitle">REMIAC</div>
+      <div class="plate-sub">Feuilles d'intervention &middot; hors-ligne</div>
+    </div>
+  </header>
+
+  <!-- ===================== VUE FICHE ===================== -->
+  <main class="view active" id="view-fiche">
+
+    <div class="card">
+      <h2>En-t&ecirc;te</h2>
+      <div class="field">
+        <label>Client</label>
+        <div class="row2" style="grid-template-columns:1fr auto;">
+          <select id="clientSelect"></select>
+          <button class="btn btn-ghost btn-sm" id="btnManageClients" type="button">G&eacute;rer</button>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>N&deg; FA</label>
+          <div class="row2" style="grid-template-columns:1fr auto;">
+            <input id="numeroFA" class="mono" autocapitalize="characters">
+            <button class="btn btn-ghost btn-sm" id="btnAutoFA" type="button" title="Sugg&eacute;rer un num&eacute;ro">Auto</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>N&deg; commande annuel</label>
+          <input id="numeroCommande">
+        </div>
+      </div>
+      <div class="field">
+        <label>N&deg; PS / OT / Commande</label>
+        <input id="numeroPSOT">
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px;">
+        <h2 style="margin:0;border:0;padding:0;">Heures d'intervention</h2>
+        <span class="stamp" id="signedStamp" style="display:none;">Sign&eacute;e</span>
+      </div>
+      <div id="rowsContainer"></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" type="button" id="btnAddRow">+ Ajouter une ligne</button>
+        <button class="btn btn-ghost" type="button" id="btnDupRow">Dupliquer la derni&egrave;re</button>
+      </div>
+      <div class="totals-bar" id="totalsBar"></div>
+      <p class="hint">Codes Types d'heure&nbsp;: NORM = Normal &middot; NUIT = Nuit &middot; SAM = Samedi &middot; DIMFER = Dimanche et f&eacute;ri&eacute; &middot; DEPL = D&eacute;placement &middot; DEPLWE = D&eacute;placement week-end.</p>
+    </div>
+
+    <div class="card">
+      <h2>Description des actions</h2>
+      <textarea id="description" placeholder="D&eacute;tail de l'intervention r&eacute;alis&eacute;e..."></textarea>
+    </div>
+
+    <div class="card">
+      <h2>Signatures</h2>
+      <div class="sig-block">
+        <div class="field">
+          <label>Signature du r&eacute;f&eacute;rent (ou du client)</label>
+          <input id="sigClientName" placeholder="Nom du signataire">
+        </div>
+        <div class="sig-wrap">
+          <canvas class="sigpad" id="sigClient"></canvas>
+          <div class="sig-empty-hint" id="sigClientHint">Signer ici</div>
+        </div>
+        <div class="btn-row" style="margin-top:6px;">
+          <button class="btn btn-ghost btn-sm" type="button" data-clear-sig="sigClient">Effacer</button>
+        </div>
+      </div>
+      <div class="sig-block">
+        <div class="field">
+          <label>Signature technicien</label>
+          <input id="sigTechName" placeholder="Nom du technicien">
+        </div>
+        <div class="sig-wrap">
+          <canvas class="sigpad" id="sigTech"></canvas>
+          <div class="sig-empty-hint" id="sigTechHint">Signer ici</div>
+        </div>
+        <div class="btn-row" style="margin-top:6px;">
+          <button class="btn btn-ghost btn-sm" type="button" data-clear-sig="sigTech">Effacer</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost btn-block" type="button" id="btnSaveDraft">Sauvegarder</button>
+      <button class="btn btn-accent btn-block" type="button" id="btnCloseFiche">Cl&ocirc;turer</button>
+    </div>
+    <p class="hint">&laquo;&nbsp;Sauvegarder&nbsp;&raquo; garde la fiche en brouillon (tu peux y revenir toute la semaine). &laquo;&nbsp;Cl&ocirc;turer&nbsp;&raquo; l'envoie dans l'historique, d'o&ugrave; tu pourras l'exporter en PDF pour la facturation.</p>
+    <div class="btn-row" style="margin-top:10px;">
+      <button class="btn btn-ghost btn-block" type="button" id="btnNewFiche">Nouvelle fiche vierge</button>
+    </div>
+  </main>
+
+  <!-- ===================== VUE HISTORIQUE ===================== -->
+  <main class="view" id="view-list">
+    <div class="card">
+      <h2>Historique</h2>
+      <input class="search" id="searchInput" placeholder="Rechercher (client, n&deg; FA, description)...">
+      <div class="chips">
+        <button class="chip active" data-filter="all">Toutes</button>
+        <button class="chip" data-filter="brouillon">Brouillons</button>
+        <button class="chip" data-filter="cloture">Cl&ocirc;tur&eacute;es</button>
+      </div>
+      <div id="ficheList"></div>
+    </div>
+  </main>
+
+  <!-- ===================== VUE R\u00c9CAP ===================== -->
+  <main class="view" id="view-recap">
+    <div class="card">
+      <h2>P&eacute;riode</h2>
+      <div class="row2">
+        <div class="field"><label>Du</label><input type="date" id="recapFrom"></div>
+        <div class="field"><label>Au</label><input type="date" id="recapTo"></div>
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <label>Client</label>
+        <select id="recapClient"></select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>R&eacute;capitulatif</h2>
+      <div id="recapResults"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-accent btn-block" type="button" id="btnExportRecap">Exporter en PDF</button>
+    </div>
+    <p class="hint">Ce r&eacute;capitulatif est ind&eacute;pendant des N&deg; FA&nbsp;: il additionne toutes les lignes des fiches correspondant aux filtres ci-dessus.</p>
+  </main>
+
+  <!-- ===================== VUE R\u00c9GLAGES ===================== -->
+  <main class="view" id="view-settings">
+    <div class="card">
+      <h2>Technicien</h2>
+      <div class="field">
+        <label>Nom par d&eacute;faut</label>
+        <input id="settingsTechnicien">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Logo / soci&eacute;t&eacute;</h2>
+      <div class="field">
+        <label>Nom de la soci&eacute;t&eacute;</label>
+        <input id="settingsCompanyName" placeholder="Remiac">
+      </div>
+      <div class="field">
+        <label>Logo (affich&eacute; sur le PDF export&eacute;)</label>
+        <div id="logoPreviewWrap" style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+          <div id="logoPreview"></div>
+        </div>
+        <div class="btn-row">
+          <label class="btn btn-ghost" style="margin:0;" for="logoFile">Choisir un logo</label>
+          <input type="file" id="logoFile" accept="image/*" style="display:none;">
+          <button class="btn btn-ghost btn-sm" type="button" id="btnRemoveLogo" style="display:none;">Supprimer le logo</button>
+        </div>
+        <p class="hint">Sans logo, le nom de la soci&eacute;t&eacute; ci-dessus est affich&eacute; seul en haut du PDF.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Clients / donneurs d'ordre</h2>
+      <div id="clientsListSettings"></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost btn-block" type="button" id="btnAddClient">+ Ajouter un client</button>
+      </div>
+      <p class="hint">Le client s&eacute;lectionn&eacute; sur une fiche n'affecte que le champ &laquo;&nbsp;Client&nbsp;&raquo; du PDF, pas le logo (toujours le tien, ci-dessus).</p>
+    </div>
+
+    <div class="card">
+      <h2>Sauvegarde</h2>
+      <p class="hint">Tes fiches sont stock&eacute;es uniquement sur cet appareil, dans Safari. Fais r&eacute;guli&egrave;rement une sauvegarde, surtout avant de vider les donn&eacute;es de Safari.</p>
+      <div class="btn-row">
+        <button class="btn btn-ghost btn-block" type="button" id="btnBackup">Exporter toutes les donn&eacute;es (.json)</button>
+      </div>
+      <div class="btn-row" style="margin-top:8px;">
+        <label class="btn btn-ghost btn-block" style="text-align:center;" for="restoreFile">Restaurer depuis un fichier</label>
+        <input type="file" id="restoreFile" accept="application/json" style="display:none;">
+      </div>
+    </div>
+
+    <div class="danger-zone">
+      <h2 style="border:0;padding:0;color:var(--bad);">Zone sensible</h2>
+      <p class="hint">Supprime d&eacute;finitivement toutes les fiches et r&eacute;glages de cet appareil.</p>
+      <button class="btn btn-danger btn-block" type="button" id="btnWipe">Tout effacer</button>
+    </div>
+  </main>
+
+  <nav class="tabbar">
+    <button data-view="fiche" class="active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l3 3v15H6z"/><path d="M9 8h8M9 12h8M9 16h5"/></svg>
+      Fiche
+    </button>
+    <button data-view="list">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+      Historique
+    </button>
+    <button data-view="recap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M12 20V4M20 20v-7"/></svg>
+      R&eacute;cap
+    </button>
+    <button data-view="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 0 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 0 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 0 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 0 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+      R&eacute;glages
+    </button>
+  </nav>
+</div>
+
+<div class="modal-overlay" id="modalOverlay" style="display:none;">
+  <div class="modal-box">
+    <p id="modalMessage"></p>
+    <input id="modalInput" style="display:none;">
+    <div class="btn-row modal-actions">
+      <button class="btn btn-ghost" id="modalCancel" type="button">Annuler</button>
+      <button class="btn btn-accent" id="modalOk" type="button">OK</button>
+    </div>
+  </div>
+</div>
+
+<div id="print-root"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ======================= FENETRE MODALE (remplace prompt/confirm) ======================= */
+  var modalOverlay = document.getElementById("modalOverlay");
+  var modalMessage = document.getElementById("modalMessage");
+  var modalInput = document.getElementById("modalInput");
+  var modalOk = document.getElementById("modalOk");
+  var modalCancel = document.getElementById("modalCancel");
+
+  function showModal(opts){
+    modalMessage.textContent = opts.message;
+    if(opts.withInput){
+      modalInput.style.display = "block";
+      modalInput.value = opts.defaultValue || "";
+    }else{
+      modalInput.style.display = "none";
+    }
+    modalOk.textContent = opts.confirmLabel || "OK";
+    modalOverlay.style.display = "flex";
+    if(opts.withInput) setTimeout(function(){ modalInput.focus(); }, 60);
+
+    function cleanup(){
+      modalOverlay.style.display = "none";
+      modalOk.removeEventListener("click", onOk);
+      modalCancel.removeEventListener("click", onCancel);
+      modalInput.removeEventListener("keydown", onKey);
+    }
+    function onOk(){
+      if(opts.withInput){
+        var val = modalInput.value.trim();
+        cleanup();
+        if(val) opts.onConfirm(val);
+      }else{
+        cleanup();
+        opts.onConfirm();
+      }
+    }
+    function onCancel(){ cleanup(); if(opts.onCancel) opts.onCancel(); }
+    function onKey(evt){ if(evt.key==="Enter") onOk(); }
+    modalOk.addEventListener("click", onOk);
+    modalCancel.addEventListener("click", onCancel);
+    modalInput.addEventListener("keydown", onKey);
+  }
+  function showPrompt(message, onConfirm, defaultValue){
+    showModal({ message:message, withInput:true, defaultValue:defaultValue, onConfirm:onConfirm, confirmLabel:"Ajouter" });
+  }
+  function showConfirm(message, onConfirm, confirmLabel){
+    showModal({ message:message, withInput:false, onConfirm:onConfirm, confirmLabel:confirmLabel||"Confirmer" });
+  }
+  var toastTimer = null;
+  function showToast(message){
+    var el = document.getElementById("toast");
+    el.textContent = message;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 1800);
+  }
+
+  /* ======================= STOCKAGE ======================= */
+  var STORE_KEY = "remiac_fiches_v1";
+  var SETTINGS_KEY = "remiac_settings_v1";
+
+  function loadJSON(key, fallback){
+    try{
+      var raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    }catch(e){ return fallback; }
+  }
+  function saveJSON(key, val){
+    try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){ console.error("storage", e); }
+  }
+
+  var settings = loadJSON(SETTINGS_KEY, {
+    technicien: "",
+    companyName: "Remiac",
+    logo: "",
+    clients: []
+  });
+  if(!settings.companyName) settings.companyName = "Remiac";
+  var fiches = loadJSON(STORE_KEY, []);
+
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+
+  /* ======================= UTILITAIRES DATE / HEURE ======================= */
+  function pad2(n){ return (n<10?"0":"")+n; }
+  function todayISO(){
+    var d = new Date();
+    return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());
+  }
+  function frDate(iso){
+    if(!iso) return "";
+    var p = iso.split("-");
+    if(p.length!==3) return iso;
+    return p[2]+"/"+p[1]+"/"+p[0];
+  }
+  function isoWeekInfo(date){
+    var d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+    var dayNum = (d.getUTCDay()+6)%7;
+    d.setUTCDate(d.getUTCDate()-dayNum+3);
+    var firstThursday = new Date(Date.UTC(d.getUTCFullYear(),0,4));
+    var week = 1 + Math.round(((d-firstThursday)/86400000 - 3 + ((firstThursday.getUTCDay()+6)%7))/7);
+    return { year:d.getUTCFullYear(), week:week };
+  }
+  function timeToMinutes(t){
+    if(!t) return null;
+    var p = t.split(":");
+    if(p.length<2) return null;
+    var h = parseInt(p[0],10), m = parseInt(p[1],10);
+    if(isNaN(h)||isNaN(m)) return null;
+    return h*60+m;
+  }
+  function minutesToHHMM(min){
+    if(min==null || isNaN(min)) return "";
+    if(min<0) min += 24*60;
+    var h = Math.floor(min/60), m = min%60;
+    return h+":"+pad2(m);
+  }
+  function parseHHMMFlexible(str){
+    if(!str) return 0;
+    str = str.trim();
+    var m = str.match(/^(\d{1,2})[:hH](\d{2})$/);
+    if(m) return parseInt(m[1],10)*60+parseInt(m[2],10);
+    var asNum = parseFloat(str.replace(",","."));
+    if(!isNaN(asNum)) return Math.round(asNum*60);
+    return 0;
+  }
+
+  /* ======================= FICHE COURANTE ======================= */
+  var current = null; // objet fiche en cours d'édition
+  var rowSeq = 0;
+
+  function blankRow(prev){
+    return {
+      id: uid(),
+      date: (prev && prev.date) || todayISO(),
+      technicien: (prev && prev.technicien) || settings.technicien || "",
+      entree: "",
+      sortie: "",
+      total: "",
+      type: "NORM",
+      km: "",
+      indemnite: "",
+      charges: ""
+    };
+  }
+
+  function blankFiche(){
+    return {
+      id: uid(),
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      status: "brouillon",
+      clientId: settings.clients[0] ? settings.clients[0].id : "",
+      clientNameFreeform: "",
+      numeroFA: "",
+      numeroCommande: "",
+      numeroPSOT: "",
+      rows: [blankRow(null)],
+      description: "",
+      sigClientName: "",
+      sigTechName: settings.technicien || "",
+      sigClientImg: "",
+      sigTechImg: ""
+    };
+  }
+
+  function suggestFA(){
+    var now = new Date();
+    var wi = isoWeekInfo(now);
+    var yy = (""+wi.year).slice(-2);
+    var prefix = yy+"-S"+pad2(wi.week)+"-";
+    var count = fiches.filter(function(f){ return (f.numeroFA||"").indexOf(prefix)===0; }).length;
+    var seq = String(count+1);
+    while(seq.length<3) seq = "0"+seq;
+    return prefix + seq;
+  }
+
+  /* ======================= CLIENTS ======================= */
+  function getClient(id){
+    return settings.clients.find(function(c){ return c.id===id; });
+  }
+  function renderClientSelect(){
+    var sel = document.getElementById("clientSelect");
+    sel.innerHTML = "";
+    if(settings.clients.length===0){
+      var opt = document.createElement("option");
+      opt.value=""; opt.textContent="Aucun client — vas dans Réglages pour en ajouter";
+      sel.appendChild(opt);
+      return;
+    }
+    settings.clients.forEach(function(c){
+      var opt = document.createElement("option");
+      opt.value = c.id; opt.textContent = c.name;
+      sel.appendChild(opt);
+    });
+    sel.value = current.clientId || settings.clients[0].id;
+  }
+
+  /* ======================= RENDU LIGNES ======================= */
+  var rowsContainer = document.getElementById("rowsContainer");
+
+  function rowTemplate(row, index){
+    return (
+    '<div class="row-card" data-row-id="'+row.id+'">'+
+      '<div class="row-head"><span class="row-tag">Ligne '+(index+1)+'</span>'+
+        '<button type="button" class="row-del" data-action="del-row" data-id="'+row.id+'" aria-label="Supprimer">&times;</button></div>'+
+      '<div class="row2">'+
+        '<div class="field"><label>Date</label><input type="date" data-field="date" value="'+row.date+'"></div>'+
+        '<div class="field"><label>Type d\'heure</label>'+
+          '<input list="typesHeure" data-field="type" value="'+escAttr(row.type)+'"></div>'+
+      '</div>'+
+      '<div class="row3 mono">'+
+        '<div class="field"><label>Entr&eacute;e</label><input type="time" data-field="entree" value="'+row.entree+'"></div>'+
+        '<div class="field"><label>Sortie</label><input type="time" data-field="sortie" value="'+row.sortie+'"></div>'+
+        '<div class="field"><label>Total heures</label><input data-field="total" value="'+escAttr(row.total)+'" placeholder="ex: 10:00"></div>'+
+      '</div>'+
+      '<div class="row3 mono">'+
+        '<div class="field"><label>Km</label><input inputmode="numeric" data-field="km" value="'+escAttr(row.km)+'"></div>'+
+        '<div class="field"><label>Indemnit&eacute;</label><input list="indemnites" data-field="indemnite" value="'+escAttr(row.indemnite)+'"></div>'+
+        '<div class="field"><label>Charges (&euro;)</label><input inputmode="decimal" data-field="charges" value="'+escAttr(row.charges)+'"></div>'+
+      '</div>'+
+      '<div class="field" style="margin-bottom:0;"><label>Technicien</label><input data-field="technicien" value="'+escAttr(row.technicien)+'"></div>'+
+    '</div>'
+    );
+  }
+
+  function escAttr(v){
+    return (v==null?"":String(v)).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+  }
+
+  function renderRows(){
+    rowsContainer.innerHTML = current.rows.map(rowTemplate).join("");
+    rowsContainer.querySelectorAll(".row-card").forEach(updateRowTypeUI);
+  }
+
+  function isNoScheduleType(type){
+    var t = (type||"").trim().toUpperCase();
+    return t==="DEPL" || t==="DEPLWE";
+  }
+
+  function updateRowTypeUI(card){
+    var typeInp = card.querySelector('[data-field="type"]');
+    var entreeInp = card.querySelector('[data-field="entree"]');
+    var sortieInp = card.querySelector('[data-field="sortie"]');
+    var noSchedule = isNoScheduleType(typeInp.value);
+    [entreeInp, sortieInp].forEach(function(inp){
+      inp.disabled = noSchedule;
+      inp.placeholder = noSchedule ? "\u2014" : "";
+      if(noSchedule) inp.value = "";
+    });
+  }
+
+  function readRowsFromDOM(){
+    var cards = rowsContainer.querySelectorAll(".row-card");
+    var rows = [];
+    cards.forEach(function(card){
+      var id = card.getAttribute("data-row-id");
+      var row = { id:id };
+      card.querySelectorAll("[data-field]").forEach(function(inp){
+        row[inp.getAttribute("data-field")] = inp.value;
+      });
+      rows.push(row);
+    });
+    return rows;
+  }
+
+  function autoComputeTotalForRow(card){
+    var entreeInp = card.querySelector('[data-field="entree"]');
+    var sortieInp = card.querySelector('[data-field="sortie"]');
+    var totalInp = card.querySelector('[data-field="total"]');
+    var e = timeToMinutes(entreeInp.value), s = timeToMinutes(sortieInp.value);
+    if(e!=null && s!=null){
+      var diff = s-e;
+      if(diff<0) diff += 24*60;
+      totalInp.value = minutesToHHMM(diff);
+    }
+  }
+
+  function computeTotals(){
+    var rows = readRowsFromDOM();
+    var totalMin = 0, totalKm = 0, totalCharges = 0, indemCount = 0;
+    rows.forEach(function(r){
+      totalMin += parseHHMMFlexible(r.total);
+      var km = parseFloat((r.km||"").replace(",","."));
+      if(!isNaN(km)) totalKm += km;
+      var ch = parseFloat((r.charges||"").replace(",","."));
+      if(!isNaN(ch)) totalCharges += ch;
+      if((r.indemnite||"").trim()!=="") indemCount++;
+    });
+    document.getElementById("totalsBar").innerHTML =
+      '<div><b>'+minutesToHHMM(totalMin)+'</b><span>Heures</span></div>'+
+      '<div><b>'+(totalKm? totalKm.toLocaleString("fr-FR"):"0")+'</b><span>Km</span></div>'+
+      '<div><b>'+indemCount+'</b><span>Indemnit&eacute;s</span></div>'+
+      '<div><b>'+totalCharges.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+' &euro;</b><span>Charges</span></div>';
+  }
+
+  /* ======================= SIGNATURE PAD ======================= */
+  function SignaturePad(canvas, hintEl){
+    var ctx = canvas.getContext("2d");
+    var drawing = false, hasInk = false, last = null;
+    var lastCssW = 0, lastCssH = 0;
+    var savedDataUrl = null; // valeur fiable retournée tant que le redessin visuel async n'est pas garanti termine
+
+    function resize(){
+      var rect = canvas.getBoundingClientRect();
+      if(rect.width===0 || rect.height===0) return;
+      if(Math.abs(rect.width-lastCssW)<0.5 && Math.abs(rect.height-lastCssH)<0.5) return;
+      var ratio = window.devicePixelRatio || 1;
+      var backup = null;
+      if(hasInk && canvas.width>0 && canvas.height>0){
+        backup = document.createElement("canvas");
+        backup.width = canvas.width; backup.height = canvas.height;
+        backup.getContext("2d").drawImage(canvas,0,0);
+      }
+      var prevW = lastCssW, prevH = lastCssH;
+      canvas.width = rect.width*ratio;
+      canvas.height = rect.height*ratio;
+      ctx.setTransform(ratio,0,0,ratio,0,0);
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#1E2A32";
+      if(backup && prevW>0 && prevH>0){
+        ctx.drawImage(backup,0,0,prevW,prevH);
+      }
+      lastCssW = rect.width; lastCssH = rect.height;
+    }
+
+    function pos(evt){
+      var rect = canvas.getBoundingClientRect();
+      return { x: evt.clientX-rect.left, y: evt.clientY-rect.top };
+    }
+    function start(evt){
+      evt.preventDefault();
+      drawing = true; hasInk = true; savedDataUrl = null;
+      if(hintEl) hintEl.style.display = "none";
+      last = pos(evt);
+      if(canvas.setPointerCapture && evt.pointerId!=null){
+        try{ canvas.setPointerCapture(evt.pointerId); }catch(e){}
+      }
+    }
+    function move(evt){
+      if(!drawing) return;
+      evt.preventDefault();
+      var p = pos(evt);
+      ctx.beginPath();
+      ctx.moveTo(last.x, last.y);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      last = p;
+    }
+    function end(evt){ drawing = false; }
+
+    canvas.addEventListener("pointerdown", start);
+    canvas.addEventListener("pointermove", move);
+    canvas.addEventListener("pointerup", end);
+    canvas.addEventListener("pointercancel", end);
+
+    window.addEventListener("resize", resize);
+    setTimeout(resize, 0);
+
+    return {
+      clear: function(){
+        var rect = canvas.getBoundingClientRect();
+        ctx.clearRect(0,0,rect.width,rect.height);
+        hasInk = false;
+        savedDataUrl = null;
+        if(hintEl) hintEl.style.display = "flex";
+      },
+      isEmpty: function(){ return !hasInk; },
+      toDataURL: function(){
+        if(savedDataUrl) return savedDataUrl;
+        return hasInk ? canvas.toDataURL("image/png") : "";
+      },
+      loadFrom: function(dataUrl){
+        savedDataUrl = dataUrl || null;
+        if(!dataUrl){ this.clear(); return; }
+        hasInk = true;
+        if(hintEl) hintEl.style.display = "none";
+        var rect = canvas.getBoundingClientRect();
+        var img = new Image();
+        img.onload = function(){
+          ctx.clearRect(0,0,rect.width,rect.height);
+          ctx.drawImage(img,0,0,rect.width,rect.height);
+        };
+        img.src = dataUrl;
+      }
+    };
+  }
+
+  var sigClientPad = SignaturePad(document.getElementById("sigClient"), document.getElementById("sigClientHint"));
+  var sigTechPad = SignaturePad(document.getElementById("sigTech"), document.getElementById("sigTechHint"));
+
+  document.querySelectorAll("[data-clear-sig]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var target = btn.getAttribute("data-clear-sig");
+      (target==="sigClient"? sigClientPad : sigTechPad).clear();
+      scheduleSave();
+    });
+  });
+
+  /* ======================= CHARGEMENT / AFFICHAGE FICHE ======================= */
+  function loadFicheIntoForm(f){
+    current = f;
+    document.getElementById("numeroFA").value = f.numeroFA || "";
+    document.getElementById("numeroCommande").value = f.numeroCommande || "";
+    document.getElementById("numeroPSOT").value = f.numeroPSOT || "";
+    document.getElementById("description").value = f.description || "";
+    document.getElementById("sigClientName").value = f.sigClientName || "";
+    document.getElementById("sigTechName").value = f.sigTechName || "";
+    renderClientSelect();
+    renderRows();
+    computeTotals();
+    setTimeout(function(){
+      sigClientPad.loadFrom(f.sigClientImg || "");
+      sigTechPad.loadFrom(f.sigTechImg || "");
+      updateSignedStamp();
+    }, 30);
+  }
+
+  function updateSignedStamp(){
+    var stamp = document.getElementById("signedStamp");
+    var signed = !sigClientPad.isEmpty() && !sigTechPad.isEmpty();
+    stamp.style.display = signed ? "inline-block" : "none";
+  }
+
+  function collectFicheFromDOM(){
+    current.numeroFA = document.getElementById("numeroFA").value.trim();
+    current.numeroCommande = document.getElementById("numeroCommande").value.trim();
+    current.numeroPSOT = document.getElementById("numeroPSOT").value.trim();
+    current.clientId = document.getElementById("clientSelect").value;
+    current.description = document.getElementById("description").value;
+    current.sigClientName = document.getElementById("sigClientName").value.trim();
+    current.sigTechName = document.getElementById("sigTechName").value.trim();
+    current.rows = readRowsFromDOM();
+    current.sigClientImg = sigClientPad.toDataURL();
+    current.sigTechImg = sigTechPad.toDataURL();
+    current.updatedAt = Date.now();
+    return current;
+  }
+
+  function upsertCurrentFiche(){
+    collectFicheFromDOM();
+    var idx = fiches.findIndex(function(f){ return f.id===current.id; });
+    if(idx>=0) fiches[idx] = current; else fiches.unshift(current);
+    saveJSON(STORE_KEY, fiches);
+  }
+
+  var saveTimer = null;
+  function scheduleSave(){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function(){
+      upsertCurrentFiche();
+      updateSignedStamp();
+    }, 500);
+  }
+
+  /* ======================= EVENEMENTS FORMULAIRE ======================= */
+  document.getElementById("view-fiche").addEventListener("input", function(evt){
+    if(evt.target.matches('[data-field="entree"], [data-field="sortie"]')){
+      autoComputeTotalForRow(evt.target.closest(".row-card"));
+    }
+    if(evt.target.matches('[data-field="type"]')){
+      updateRowTypeUI(evt.target.closest(".row-card"));
+    }
+    computeTotals();
+    scheduleSave();
+  });
+  document.getElementById("view-fiche").addEventListener("change", function(evt){
+    if(evt.target.matches('[data-field="type"]')){
+      updateRowTypeUI(evt.target.closest(".row-card"));
+    }
+    computeTotals();
+    scheduleSave();
+  });
+
+  document.getElementById("rowsContainer").addEventListener("click", function(evt){
+    var btn = evt.target.closest('[data-action="del-row"]');
+    if(!btn) return;
+    var id = btn.getAttribute("data-id");
+    current.rows = readRowsFromDOM().filter(function(r){ return r.id!==id; });
+    if(current.rows.length===0) current.rows = [blankRow(null)];
+    renderRows();
+    computeTotals();
+    scheduleSave();
+  });
+
+  document.getElementById("btnAddRow").addEventListener("click", function(){
+    current.rows = readRowsFromDOM();
+    current.rows.push(blankRow(current.rows[current.rows.length-1]));
+    renderRows();
+    computeTotals();
+    scheduleSave();
+  });
+  document.getElementById("btnDupRow").addEventListener("click", function(){
+    current.rows = readRowsFromDOM();
+    var last = current.rows[current.rows.length-1];
+    var copy = Object.assign({}, last, {id:uid()});
+    current.rows.push(copy);
+    renderRows();
+    computeTotals();
+    scheduleSave();
+  });
+
+  document.getElementById("btnAutoFA").addEventListener("click", function(){
+    document.getElementById("numeroFA").value = suggestFA();
+    scheduleSave();
+  });
+
+  document.getElementById("btnSaveDraft").addEventListener("click", function(){
+    if(!current.status) current.status = "brouillon";
+    upsertCurrentFiche();
+    showToast("Fiche enregistr\u00e9e dans les brouillons.");
+  });
+
+  document.getElementById("btnCloseFiche").addEventListener("click", function(){
+    showConfirm("Cl\u00f4turer cette fiche\u00a0? Elle passera dans l'historique, pr\u00eate \u00e0 \u00eatre export\u00e9e en PDF pour la facturation.", function(){
+      current.status = "cloture";
+      upsertCurrentFiche();
+      var f = blankFiche();
+      f.numeroFA = suggestFA();
+      loadFicheIntoForm(f);
+      switchView("list");
+      showToast("Fiche cl\u00f4tur\u00e9e et envoy\u00e9e dans l'historique.");
+    }, "Cl\u00f4turer");
+  });
+
+  document.getElementById("btnNewFiche").addEventListener("click", function(){
+    showConfirm("Cr\u00e9er une nouvelle fiche vierge\u00a0? La fiche actuelle reste enregistr\u00e9e telle quelle (brouillon ou cl\u00f4tur\u00e9e).", function(){
+      upsertCurrentFiche();
+      var f = blankFiche();
+      f.numeroFA = suggestFA();
+      loadFicheIntoForm(f);
+    }, "Cr\u00e9er");
+  });
+
+  document.getElementById("btnManageClients").addEventListener("click", function(){
+    switchView("settings");
+  });
+
+  /* ======================= NAVIGATION ONGLETS ======================= */
+  function switchView(name){
+    document.querySelectorAll("main.view").forEach(function(v){ v.classList.remove("active"); });
+    document.getElementById("view-"+name).classList.add("active");
+    document.querySelectorAll(".tabbar button").forEach(function(b){
+      b.classList.toggle("active", b.getAttribute("data-view")===name);
+    });
+    if(name==="list") renderFicheList();
+    if(name==="settings") renderSettingsView();
+    if(name==="recap") renderRecap();
+    if(name==="fiche"){ setTimeout(function(){
+      // Re-scale les canvases si elles étaient masquées (dimensions 0 pendant l'affichage none)
+      sigClientPad.loadFrom(current.sigClientImg||"");
+      sigTechPad.loadFrom(current.sigTechImg||"");
+    }, 30); }
+  }
+  document.querySelectorAll(".tabbar button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if(btn.getAttribute("data-view")!=="fiche") upsertCurrentFiche();
+      switchView(btn.getAttribute("data-view"));
+    });
+  });
+
+  /* ======================= HISTORIQUE ======================= */
+  var currentFilter = "all";
+  document.querySelectorAll(".chip").forEach(function(chip){
+    chip.addEventListener("click", function(){
+      document.querySelectorAll(".chip").forEach(function(c){ c.classList.remove("active"); });
+      chip.classList.add("active");
+      currentFilter = chip.getAttribute("data-filter");
+      renderFicheList();
+    });
+  });
+  document.getElementById("searchInput").addEventListener("input", renderFicheList);
+
+  function ficheDateRange(f){
+    var dates = f.rows.map(function(r){ return r.date; }).filter(Boolean).sort();
+    if(dates.length===0) return "";
+    var a = frDate(dates[0]), b = frDate(dates[dates.length-1]);
+    return a===b ? a : a+" \u2192 "+b;
+  }
+  function ficheIsSigned(f){ return !!f.sigClientImg && !!f.sigTechImg; }
+  function ficheStatus(f){ return f.status || "brouillon"; }
+  function statusLabel(s){ return s==="cloture" ? "Cl\u00f4tur\u00e9e" : "Brouillon"; }
+
+  function renderFicheList(){
+    var q = (document.getElementById("searchInput").value||"").toLowerCase();
+    var list = fiches.slice().sort(function(a,b){ return b.updatedAt-a.updatedAt; });
+    list = list.filter(function(f){
+      if(currentFilter!=="all" && ficheStatus(f)!==currentFilter) return false;
+      if(!q) return true;
+      var client = getClient(f.clientId);
+      var hay = [(f.numeroFA||""), (client?client.name:""), (f.description||"")].join(" ").toLowerCase();
+      return hay.indexOf(q)>-1;
+    });
+    var container = document.getElementById("ficheList");
+    if(list.length===0){
+      container.innerHTML = '<div class="empty-state">Aucune fiche pour l\'instant.<br>Cr\u00e9e ta premi\u00e8re fiche dans l\'onglet \u00ab Fiche \u00bb.</div>';
+      return;
+    }
+    container.innerHTML = list.map(function(f){
+      var client = getClient(f.clientId);
+      var signed = ficheIsSigned(f);
+      var status = ficheStatus(f);
+      return (
+      '<div class="fiche-item" data-id="'+f.id+'">'+
+        '<div class="top">'+
+          '<div><div class="fa">'+(f.numeroFA||"(sans num\u00e9ro)")+'</div>'+
+          '<div class="meta">'+(client?client.name:"Client non d\u00e9fini")+' &middot; '+ficheDateRange(f)+'</div></div>'+
+          '<div class="badges">'+
+            '<span class="status-badge '+status+'">'+statusLabel(status)+'</span>'+
+            (signed? '<span class="stamp">Sign\u00e9e</span>' : '')+
+          '</div>'+
+        '</div>'+
+        '<div class="actions">'+
+          '<button class="btn btn-sm" data-act="open" data-id="'+f.id+'">Ouvrir</button>'+
+          '<button class="btn btn-sm btn-accent" data-act="export" data-id="'+f.id+'">Exporter PDF</button>'+
+        '</div>'+
+        '<div class="actions">'+
+          '<button class="btn btn-sm btn-ghost" data-act="recap" data-id="'+f.id+'">R\u00e9cap</button>'+
+          '<button class="btn btn-sm btn-ghost" data-act="dup" data-id="'+f.id+'">Dupliquer</button>'+
+          '<button class="btn btn-sm btn-danger" data-act="del" data-id="'+f.id+'">Supprimer</button>'+
+        '</div>'+
+        '<div class="recap-panel" id="recap-panel-'+f.id+'" style="display:none;"></div>'+
+      '</div>'
+      );
+    }).join("");
+  }
+  document.getElementById("ficheList").addEventListener("click", function(evt){
+    var btn = evt.target.closest("[data-act]");
+    if(!btn) return;
+    var id = btn.getAttribute("data-id");
+    var act = btn.getAttribute("data-act");
+    var f = fiches.find(function(x){ return x.id===id; });
+    if(!f) return;
+    if(act==="open"){
+      loadFicheIntoForm(f);
+      switchView("fiche");
+    }else if(act==="export"){
+      document.getElementById("print-root").innerHTML = buildPrintHTML(f);
+      window.print();
+    }else if(act==="recap"){
+      var panel = document.getElementById("recap-panel-"+id);
+      var isOpen = panel.style.display!=="none";
+      if(isOpen){
+        panel.style.display = "none";
+        panel.innerHTML = "";
+      }else{
+        var data = aggregateRows(f.rows);
+        panel.innerHTML = buildRecapSummaryHTML(data) +
+          '<div class="btn-row" style="margin-top:10px;"><button class="btn btn-accent btn-sm" data-act="export-recap-item" data-id="'+id+'">Exporter ce r\u00e9cap en PDF</button></div>';
+        panel.style.display = "block";
+      }
+    }else if(act==="export-recap-item"){
+      var data = aggregateRows(f.rows);
+      var client = getClient(f.clientId);
+      var meta = {
+        title: "R\u00e9capitulatif d'intervention",
+        periodLabel: ficheDateRange(f) || "\u2014",
+        clientLabel: client ? client.name : "\u2014",
+        ficheCountLabel: "FA "+(f.numeroFA||"\u2014")
+      };
+      document.getElementById("print-root").innerHTML = buildRecapPrintHTML(data, meta);
+      window.print();
+    }else if(act==="dup"){
+      var copy = JSON.parse(JSON.stringify(f));
+      copy.id = uid(); copy.createdAt = Date.now(); copy.updatedAt = Date.now();
+      copy.numeroFA = suggestFA();
+      copy.status = "brouillon";
+      copy.sigClientImg = ""; copy.sigTechImg = "";
+      fiches.unshift(copy);
+      saveJSON(STORE_KEY, fiches);
+      renderFicheList();
+    }else if(act==="del"){
+      showConfirm("Supprimer d\u00e9finitivement cette fiche\u00a0?", function(){
+        fiches = fiches.filter(function(x){ return x.id!==id; });
+        saveJSON(STORE_KEY, fiches);
+        renderFicheList();
+      }, "Supprimer");
+    }
+  });
+
+  /* ======================= REGLAGES ======================= */
+  function resizeImageToDataURL(file, maxW, cb){
+    var reader = new FileReader();
+    reader.onload = function(){
+      var img = new Image();
+      img.onload = function(){
+        var canvas = document.createElement("canvas");
+        var scale = Math.min(1, maxW/img.width);
+        canvas.width = img.width*scale; canvas.height = img.height*scale;
+        canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+        cb(canvas.toDataURL("image/png"));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function renderLogoPreview(){
+    var wrap = document.getElementById("logoPreview");
+    if(settings.logo){
+      wrap.innerHTML = '<img src="'+settings.logo+'" style="max-height:48px;max-width:180px;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:#fff;padding:4px;">';
+      document.getElementById("btnRemoveLogo").style.display = "inline-flex";
+    }else{
+      wrap.innerHTML = '<div class="logo-ph" style="width:auto;padding:0 12px;height:40px;">'+(settings.companyName||"Remiac")+'</div>';
+      document.getElementById("btnRemoveLogo").style.display = "none";
+    }
+  }
+
+  function renderSettingsView(){
+    document.getElementById("settingsTechnicien").value = settings.technicien || "";
+    document.getElementById("settingsCompanyName").value = settings.companyName || "Remiac";
+    renderLogoPreview();
+    var container = document.getElementById("clientsListSettings");
+    if(settings.clients.length===0){
+      container.innerHTML = '<p class="hint">Aucun client enregistr\u00e9 pour l\'instant.</p>';
+    }else{
+      container.innerHTML = settings.clients.map(function(c){
+        return (
+        '<div class="client-item" data-id="'+c.id+'">'+
+          '<div class="logo-ph">'+(c.name.slice(0,2).toUpperCase())+'</div>'+
+          '<div class="name">'+c.name+'</div>'+
+          '<button class="btn btn-sm btn-danger" data-del-client="'+c.id+'">Suppr.</button>'+
+        '</div>'
+        );
+      }).join("");
+    }
+  }
+  document.getElementById("settingsTechnicien").addEventListener("input", function(){
+    settings.technicien = this.value;
+    saveJSON(SETTINGS_KEY, settings);
+  });
+  document.getElementById("settingsCompanyName").addEventListener("input", function(){
+    settings.companyName = this.value.trim() || "Remiac";
+    saveJSON(SETTINGS_KEY, settings);
+    renderLogoPreview();
+    updatePlateTitle();
+  });
+  document.getElementById("logoFile").addEventListener("change", function(){
+    var file = this.files[0];
+    if(!file) return;
+    resizeImageToDataURL(file, 320, function(dataUrl){
+      settings.logo = dataUrl;
+      saveJSON(SETTINGS_KEY, settings);
+      renderLogoPreview();
+    });
+  });
+  document.getElementById("btnRemoveLogo").addEventListener("click", function(){
+    settings.logo = "";
+    saveJSON(SETTINGS_KEY, settings);
+    renderLogoPreview();
+  });
+  document.getElementById("btnAddClient").addEventListener("click", function(){
+    showPrompt("Nom du client / donneur d'ordre :", function(name){
+      settings.clients.push({ id:uid(), name:name.trim() });
+      saveJSON(SETTINGS_KEY, settings);
+      renderSettingsView();
+      renderClientSelect();
+    });
+  });
+  document.getElementById("clientsListSettings").addEventListener("click", function(evt){
+    var del = evt.target.closest("[data-del-client]");
+    if(del){
+      var id = del.getAttribute("data-del-client");
+      showConfirm("Supprimer ce client\u00a0?", function(){
+        settings.clients = settings.clients.filter(function(c){ return c.id!==id; });
+        saveJSON(SETTINGS_KEY, settings);
+        renderSettingsView();
+        renderClientSelect();
+      }, "Supprimer");
+    }
+  });
+
+  document.getElementById("btnBackup").addEventListener("click", function(){
+    upsertCurrentFiche();
+    var payload = { settings:settings, fiches:fiches, exportedAt:new Date().toISOString() };
+    var blob = new Blob([JSON.stringify(payload,null,2)], {type:"application/json"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "remiac-sauvegarde-"+todayISO()+".json";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+  });
+  document.getElementById("restoreFile").addEventListener("change", function(){
+    var file = this.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try{
+        var data = JSON.parse(reader.result);
+        showConfirm("Remplacer toutes les donn\u00e9es actuelles par celles du fichier\u00a0?", function(){
+          settings = data.settings || settings;
+          fiches = data.fiches || fiches;
+          saveJSON(SETTINGS_KEY, settings);
+          saveJSON(STORE_KEY, fiches);
+          renderSettingsView(); renderClientSelect(); renderFicheList();
+          showConfirm("Donn\u00e9es restaur\u00e9es.", function(){}, "OK");
+        }, "Remplacer");
+      }catch(e){ showConfirm("Fichier invalide.", function(){}, "OK"); }
+    };
+    reader.readAsText(file);
+  });
+  document.getElementById("btnWipe").addEventListener("click", function(){
+    showConfirm("Tout effacer d\u00e9finitivement\u00a0? Cette action est irr\u00e9versible.", function(){
+      localStorage.removeItem(STORE_KEY);
+      localStorage.removeItem(SETTINGS_KEY);
+      location.reload();
+    }, "Tout effacer");
+  });
+
+  /* ======================= EXPORT PDF (impression) ======================= */
+  function buildPrintHTML(f){
+    var client = getClient(f.clientId);
+    var rows = f.rows;
+    var logoHtml = settings.logo
+      ? '<img class="pt-logo-img" src="'+settings.logo+'">'
+      : '<div class="pt-logo-ph">'+(settings.companyName||"Remiac")+'</div>';
+
+    var rowsHtml = rows.map(function(r){
+      return '<tr>'+
+        '<td>'+frDate(r.date)+'</td>'+
+        '<td>'+(r.technicien||"")+'</td>'+
+        '<td>'+(r.entree||"")+'</td>'+
+        '<td>'+(r.sortie||"")+'</td>'+
+        '<td class="num">'+(r.total||"")+'</td>'+
+        '<td>'+(r.type||"")+'</td>'+
+        '<td class="num">'+(r.km||"")+'</td>'+
+        '<td class="num">'+(r.indemnite||"")+'</td>'+
+        '<td class="num">'+(r.charges? (parseFloat((r.charges+"").replace(",","."))||0).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" \u20ac" : "")+'</td>'+
+      '</tr>';
+    }).join("");
+
+    return (
+    '<div class="pt-header">'+logoHtml+'<div class="pt-title">Feuille d\'intervention</div></div>'+
+    '<table class="pt-info"><tbody>'+
+      '<tr><td class="lbl">N&deg; FA</td><td>'+(f.numeroFA||"")+'</td></tr>'+
+      '<tr><td class="lbl">Client</td><td>'+(client? client.name : "")+'</td></tr>'+
+      '<tr><td class="lbl">N&deg; de commande annuel</td><td>'+(f.numeroCommande||"")+'</td></tr>'+
+      '<tr><td class="lbl">N&deg; PS / OT / Commande</td><td>'+(f.numeroPSOT||"")+'</td></tr>'+
+    '</tbody></table>'+
+    '<table class="pt-main"><thead><tr>'+
+      '<th>Date</th><th>Technicien</th><th>Heure<br>d\'entr&eacute;e</th><th>Heure<br>de sortie</th>'+
+      '<th>Total<br>heures</th><th>Types<br>d\'heure</th><th>Km</th><th>Indemnit&eacute;</th><th>Charges<br>externes (en &euro;)</th>'+
+    '</tr></thead><tbody>'+rowsHtml+'</tbody>'+
+    '</table>'+
+    '<div class="pt-desc"><span class="pt-desc-title">Description des actions&nbsp;:</span>'+(f.description||"").replace(/</g,"&lt;")+'</div>'+
+    '<table class="pt-sign"><tr>'+
+      '<td><span class="sig-title">Signature du r&eacute;f&eacute;rent (ou du client)&nbsp;: '+(f.sigClientName||"")+'</span>'+
+        (f.sigClientImg ? '<img src="'+f.sigClientImg+'">' : '')+'</td>'+
+      '<td><span class="sig-title">Signature technicien&nbsp;: '+(f.sigTechName||"")+'</span>'+
+        (f.sigTechImg ? '<img src="'+f.sigTechImg+'">' : '')+'</td>'+
+    '</tr></table>'
+    );
+  }
+
+  /* ======================= DATALISTS & CONSTANTES ======================= */
+  var TYPES_HEURE = [
+    ["NORM","Normal"],
+    ["NUIT","Nuit"],
+    ["SAM","Samedi"],
+    ["DIMFER","Dimanche et f\u00e9ri\u00e9"],
+    ["DEPL","D\u00e9placement"],
+    ["DEPLWE","D\u00e9placement week-end"]
+  ];
+  var TYPE_LABELS = {};
+  TYPES_HEURE.forEach(function(t){ TYPE_LABELS[t[0]] = t[1]; });
+  var INDEM_CODES = ["INDEM.01","INDEM.03"];
+
+  var dl1 = document.createElement("datalist"); dl1.id = "typesHeure";
+  TYPES_HEURE.forEach(function(t){
+    var o=document.createElement("option"); o.value=t[0]; o.label=t[1]; dl1.appendChild(o);
+  });
+  document.body.appendChild(dl1);
+  var dl2 = document.createElement("datalist"); dl2.id = "indemnites";
+  INDEM_CODES.forEach(function(t){ var o=document.createElement("option"); o.value=t; dl2.appendChild(o); });
+  document.body.appendChild(dl2);
+
+  /* ======================= R\u00c9CAPITULATIF ======================= */
+  function populateRecapClientSelect(){
+    var sel = document.getElementById("recapClient");
+    var current = sel.value;
+    sel.innerHTML = '<option value="">Tous les clients</option>' +
+      settings.clients.map(function(c){ return '<option value="'+c.id+'">'+c.name+'</option>'; }).join("");
+    sel.value = current || "";
+  }
+
+  function aggregateRows(rows){
+    var hoursByType = {}, indemByCode = {};
+    var kmTotal = 0, chargesTotal = 0, minTotal = 0;
+    rows.forEach(function(r){
+      var t = (r.type||"Autre").trim().toUpperCase() || "AUTRE";
+      var min = parseHHMMFlexible(r.total);
+      hoursByType[t] = (hoursByType[t]||0) + min;
+      minTotal += min;
+      var km = parseFloat((r.km||"").replace(",","."));
+      if(!isNaN(km)) kmTotal += km;
+      var ch = parseFloat((r.charges||"").replace(",","."));
+      if(!isNaN(ch)) chargesTotal += ch;
+      var code = (r.indemnite||"").trim();
+      if(code) indemByCode[code] = (indemByCode[code]||0)+1;
+    });
+    return { hoursByType:hoursByType, indemByCode:indemByCode, kmTotal:kmTotal,
+      chargesTotal:chargesTotal, minTotal:minTotal };
+  }
+
+  function computeRecap(){
+    var from = document.getElementById("recapFrom").value;
+    var to = document.getElementById("recapTo").value;
+    var clientId = document.getElementById("recapClient").value;
+    var rows = [];
+    var touchedFiches = {};
+
+    fiches.forEach(function(f){
+      if(clientId && f.clientId!==clientId) return;
+      f.rows.forEach(function(r){
+        if(from && r.date && r.date<from) return;
+        if(to && r.date && r.date>to) return;
+        if(!r.date && (from||to)) return;
+        rows.push(r);
+        touchedFiches[f.id] = true;
+      });
+    });
+    var data = aggregateRows(rows);
+    data.ficheCount = Object.keys(touchedFiches).length;
+    return data;
+  }
+
+  function recapLabel(code){ return TYPE_LABELS[code] || code; }
+
+  function buildRecapSummaryHTML(data){
+    var typeRows = Object.keys(data.hoursByType).sort().map(function(code){
+      return '<div class="totals-bar" style="margin-top:6px;"><div><b>'+minutesToHHMM(data.hoursByType[code])+'</b><span>'+recapLabel(code)+'</span></div></div>';
+    }).join("");
+    var indemRows = Object.keys(data.indemByCode).sort().map(function(code){
+      return '<div class="totals-bar" style="margin-top:6px;"><div><b>'+data.indemByCode[code]+'</b><span>'+code+'</span></div></div>';
+    }).join("");
+
+    var html = '';
+    html += '<h3 style="font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 4px;">Heures par type</h3>';
+    html += typeRows || '<p class="hint">Aucune donn\u00e9e.</p>';
+    html += '<div class="totals-bar" style="margin-top:10px;"><div><b>'+minutesToHHMM(data.minTotal)+'</b><span>Total heures</span></div><div><b>'+(data.kmTotal||0).toLocaleString("fr-FR")+'</b><span>Total Km</span></div></div>';
+    html += '<h3 style="font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:16px 0 4px;">Indemnit&eacute;s par type</h3>';
+    html += indemRows || '<p class="hint">Aucune donn\u00e9e.</p>';
+    html += '<h3 style="font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:16px 0 4px;">Charges externes</h3>';
+    html += '<div class="totals-bar"><div><b>'+data.chargesTotal.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+' \u20ac</b><span>Total charges</span></div></div>';
+    return html;
+  }
+
+  function renderRecap(){
+    populateRecapClientSelect();
+    var data = computeRecap();
+    var html = '<p class="hint" style="margin-top:0;">'+data.ficheCount+' fiche(s) concern\u00e9e(s).</p>' + buildRecapSummaryHTML(data);
+    document.getElementById("recapResults").innerHTML = html;
+  }
+
+  ["recapFrom","recapTo","recapClient"].forEach(function(id){
+    document.getElementById(id).addEventListener("change", renderRecap);
+  });
+
+  function buildRecapPrintHTML(data, meta){
+    var logoHtml = settings.logo
+      ? '<img class="pt-logo-img" src="'+settings.logo+'">'
+      : '<div class="pt-logo-ph">'+(settings.companyName||"Remiac")+'</div>';
+
+    var typeRowsHtml = Object.keys(data.hoursByType).sort().map(function(code){
+      return '<tr><td>'+recapLabel(code)+'</td><td class="num">'+minutesToHHMM(data.hoursByType[code])+'</td></tr>';
+    }).join("") || '<tr><td colspan="2">Aucune donn\u00e9e</td></tr>';
+
+    var indemRowsHtml = Object.keys(data.indemByCode).sort().map(function(code){
+      return '<tr><td>'+code+'</td><td class="num">'+data.indemByCode[code]+'</td></tr>';
+    }).join("") || '<tr><td colspan="2">Aucune donn\u00e9e</td></tr>';
+
+    return (
+    '<div class="pt-header">'+logoHtml+'<div class="pt-title">'+(meta.title||"R&eacute;capitulatif d\'intervention")+'</div></div>'+
+    '<table class="pt-info"><tbody>'+
+      '<tr><td class="lbl">P&eacute;riode</td><td>'+meta.periodLabel+'</td></tr>'+
+      '<tr><td class="lbl">Client</td><td>'+meta.clientLabel+'</td></tr>'+
+      '<tr><td class="lbl">R&eacute;f&eacute;rence</td><td>'+meta.ficheCountLabel+'</td></tr>'+
+    '</tbody></table>'+
+    '<table class="pt-main" style="width:60%;"><thead><tr><th>Type d\'heure</th><th>Total</th></tr></thead>'+
+      '<tbody>'+typeRowsHtml+'</tbody>'+
+      '<tfoot><tr><td>Total g&eacute;n&eacute;ral</td><td class="num">'+minutesToHHMM(data.minTotal)+'</td></tr></tfoot>'+
+    '</table>'+
+    '<table class="pt-info" style="width:60%;margin-top:10px;"><tbody>'+
+      '<tr><td class="lbl">Total Km</td><td>'+(data.kmTotal||0).toLocaleString("fr-FR")+'</td></tr>'+
+      '<tr><td class="lbl">Total charges externes</td><td>'+data.chargesTotal.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+' \u20ac</td></tr>'+
+    '</tbody></table>'+
+    '<table class="pt-main" style="width:60%;margin-top:10px;"><thead><tr><th>Indemnit&eacute;</th><th>Nombre</th></tr></thead>'+
+      '<tbody>'+indemRowsHtml+'</tbody>'+
+    '</table>'
+    );
+  }
+
+  document.getElementById("btnExportRecap").addEventListener("click", function(){
+    var data = computeRecap();
+    var from = document.getElementById("recapFrom").value;
+    var to = document.getElementById("recapTo").value;
+    var client = getClient(document.getElementById("recapClient").value);
+    var meta = {
+      title: "R\u00e9capitulatif d'intervention",
+      periodLabel: (from?frDate(from):"d\u00e9but")+" \u2192 "+(to?frDate(to):"aujourd'hui"),
+      clientLabel: client ? client.name : "Tous les clients",
+      ficheCountLabel: data.ficheCount+" fiche(s)"
+    };
+    document.getElementById("print-root").innerHTML = buildRecapPrintHTML(data, meta);
+    window.print();
+  });
+
+  /* ======================= INITIALISATION ======================= */
+  function updatePlateTitle(){
+    document.getElementById("plateTitle").textContent = (settings.companyName || "Remiac").toUpperCase();
+  }
+  function init(){
+    updatePlateTitle();
+    if(fiches.length>0){
+      loadFicheIntoForm(fiches.slice().sort(function(a,b){return b.updatedAt-a.updatedAt;})[0]);
+    }else{
+      var f = blankFiche();
+      f.numeroFA = suggestFA();
+      loadFicheIntoForm(f);
+    }
+  }
+  init();
+
+})();
+
+if("serviceWorker" in navigator){
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("sw.js").catch(function(err){
+      console.log("Service worker non enregistr\u00e9\u00a0:", err);
+    });
+  });
+}
+</script>
+</body>
+</html>
